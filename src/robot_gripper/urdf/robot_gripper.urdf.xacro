@@ -1,0 +1,58 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="robot_gripper">
+
+  <!-- Include xacro files -->
+  <!-- CHECK 1: file name -->
+  <xacro:include filename="$(find abb_irb1200_support)/urdf/irb1200_5_90_macro.xacro"/>
+  <xacro:include filename="$(find robot_gripper)/urdf/gripper_macro.xacro"/>
+  <xacro:include filename="$(find abb_resources)/urdf/common_materials.xacro"/>
+
+  <link name="world"/>
+
+  <!-- CHECK 2: macro name and params -->
+  <xacro:abb_irb1200_5_90 prefix=""/>
+
+  <!-- Attach the robot base to the world, on the table with z 0.8m -->
+  <joint name="world_to_base" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.8" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:gripper/>
+
+  <!-- This is the adapter link for the gripper -->
+  <link name="gripper_adapter_link">
+    <inertial>
+      <mass value="0.01"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.001 0.001 0.001"/>
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- CHECK 3: tool0 and base_link must exist in the robot model -->
+  <joint name="tool0_to_adapter" type="fixed">
+    <parent link="tool0"/>
+    <child link="gripper_adapter_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <joint name="adapter_to_gripper" type="fixed">
+    <parent link="gripper_adapter_link"/>
+    <child link="gripper_base_link"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+  </joint>
+
+<xacro:include filename="$(find robot_gripper)/urdf/gazebo_env.xacro"/>
+
+</robot>

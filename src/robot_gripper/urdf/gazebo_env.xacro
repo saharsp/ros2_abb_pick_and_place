@@ -1,0 +1,82 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Interface for the arm -->
+  <ros2_control name="ABBrobot" type="system">
+    <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <joint name="joint_1">
+        <command_interface name="position"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+    </joint>
+    <joint name="joint_2">
+        <command_interface name="position"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+    </joint>
+    <joint name="joint_3">
+        <command_interface name="position"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+    </joint>
+    <joint name="joint_4">
+        <command_interface name="position"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+    </joint>
+    <joint name="joint_5">
+        <command_interface name="position"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+    </joint>
+    <joint name="joint_6">
+        <command_interface name="position"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+    </joint>
+</ros2_control>
+
+<!-- Interface for the gripper -->
+<ros2_control name="GripperGazeboSystem" type="system">
+    <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <joint name="left_finger_joint">
+        <command_interface name="position"/>
+        <state_interface name="position">
+            <param name="initial_value">0.0</param>
+        </state_interface>
+        <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_finger_joint">
+        <command_interface name="position"/>
+        <state_interface name="position">
+            <param name="initial_value">0.0</param>
+        </state_interface>
+        <state_interface name="velocity"/>
+    </joint>
+</ros2_control>
+
+  <!-- Assign a small mass to tool0 - necessary for Gazebo's physics engine anchors the gripper correctly -->
+  <gazebo reference="tool0">
+    <inertial>
+      <mass>0.001</mass>
+      <inertia>
+        <ixx>0.00001</ixx> <ixy>0</ixy><ixz>0</ixz>
+        <iyy>0.00001</iyy> <iyz>0</iyz><izz>0.00001</izz>
+      </inertia>
+    </inertial>
+  </gazebo>
+
+  <!-- ROS2 control plugin for Gazebo Harmonic -->
+  <gazebo>
+    <plugin filename="libgz_ros2_control-system.so"
+     name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find moveit_robot_setup)/config/ros2_controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>
+  
