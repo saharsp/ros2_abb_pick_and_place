@@ -23,7 +23,7 @@ using Pose = geometry_msgs::msg::Pose;
 // define the cylinder x,y,z coordinates of the origin, and dimensions - look at empty.sdf
 double xCyl=0.5;
 double yCyl=0.4;
-double zCyl=0.85;
+double zCyl=0.855;
 // radius and height
 double rCyl=0.016;
 double hCyl=0.1;
@@ -175,6 +175,36 @@ void detachCylinder(PlanningScene& psi,
     rclcpp::sleep_for(std::chrono::milliseconds(500));
 }
 
+
+
+// Adds the cylinder as a normal (not attached) collision object at x, y, z (added this to have it in rviz for move planning)
+void addCylinder(PlanningScene& planScene,
+                 double x, double y, double z,
+                 double rC, double hC)
+{
+    moveit_msgs::msg::CollisionObject cyl;
+    cyl.header.frame_id = "world";
+    cyl.id = "cylinder1";
+
+    shape_msgs::msg::SolidPrimitive prim;
+    prim.type = prim.CYLINDER;
+    prim.dimensions = {hC, rC};
+
+    Pose pose;
+    pose.position.x = x;
+    pose.position.y = y;
+    pose.position.z = z;
+    pose.orientation.w = 1.0;
+
+    cyl.primitives.push_back(prim);
+    cyl.primitive_poses.push_back(pose);
+    cyl.operation = cyl.ADD;
+
+    planScene.applyCollisionObjects({cyl});
+    rclcpp::sleep_for(std::chrono::milliseconds(500));
+}
+
+
 // Background thread executor function
 void runExecutor(rclcpp::executors::SingleThreadedExecutor* executor)
 {
@@ -210,7 +240,7 @@ int main(int argc, char * argv[])
     // intermediate pose to avoid failures made by the joint being parallel to the table
     // shoulder_lift_joint - second one = - 60 degrees
     // elbow_joint - third one = - 90 degrees
-    std::vector<double> upright_pose = {0.0, -1.047, 1.57, 0.0, 0.0, 0.0};
+    std::vector<double> upright_pose = {0.0, 0.35, -0.25, 0.0, 1.47, 0.0};
 
 
     // Define the poses for pick and place
@@ -222,16 +252,16 @@ int main(int argc, char * argv[])
     // pitch M_PI - To pick/place the gripper should be in the downward position
     Pose pAabove = createPose(xCyl,  yCyl, 0.35, 0.0, M_PI, 0.0);
     // above A but closer
-    Pose pApre   = createPose(xCyl,  yCyl, 0.20, 0.0, M_PI, 0.0);
+    Pose pApre   = createPose(xCyl,  yCyl, 0.22, 0.0, M_PI , 0.0);
     // gripping pose at A
-    Pose pAgrasp = createPose(xCyl,  yCyl, 0.13, 0.0, M_PI, 0.0);
+    Pose pAgrasp = createPose(xCyl,  yCyl, 0.15, 0.0, M_PI, 0.0);
 
     // We place it at B
     // The place sequence is pBabove->pBpre->pBgrasp
     // yaw of M_PI - rotated by Pi to match base rotation
-    Pose pBabove = createPose(-xCyl, -yCyl, 0.35, 0.0, M_PI, M_PI);
-    Pose pBpre   = createPose(-xCyl, -yCyl, 0.20, 0.0, M_PI, M_PI);
-    Pose pBgrasp = createPose(-xCyl, -yCyl, 0.13, 0.0, M_PI, M_PI);
+    Pose pBabove = createPose(xCyl, -yCyl, 0.35, 0.0, M_PI, -M_PI / 2.0);
+    Pose pBpre   = createPose(xCyl, -yCyl, 0.22, 0.0, M_PI, -M_PI / 2.0);
+    Pose pBgrasp = createPose(xCyl, -yCyl, 0.15, 0.0, M_PI, -M_PI / 2.0);
 
     // Gripper closed and gripper open
     std::vector<double> gripper_open = {0.005, 0.005};
@@ -276,6 +306,7 @@ int main(int argc, char * argv[])
     planning_scene.applyCollisionObjects({table});
     RCLCPP_INFO(node->get_logger(), "Table added as the collision object!");
     rclcpp::sleep_for(std::chrono::milliseconds(500));
+
 
 
     // ----------------------------------------------
@@ -339,6 +370,7 @@ int main(int argc, char * argv[])
     rclcpp::sleep_for(std::chrono::milliseconds(1000));
 
 
+
     // Attach the cylinder to the robot and gripper for accurate path planning
     // avoid collisions
     attachCylinder(planning_scene, xCyl, yCyl, zCyl, rCyl, hCyl,node);
@@ -356,7 +388,7 @@ int main(int argc, char * argv[])
     // Here, we rotate to the B side for 180 degrees
     // However, we need to modify the shoulder joint to avoid elbow drop
     arm.getCurrentState()->copyJointGroupPositions(arm.getCurrentState()->getRobotModel()->getJointModelGroup("arm"), currentJoints);
-    currentJoints[0] += M_PI; // Rotate base by 180 degrees
+    currentJoints[0] -= M_PI/2.0; // Rotate base by 180 degrees
     arm.setJointValueTarget(currentJoints);
     if (!planExecute(arm, plan, node, "Rotate to above B")) goto codeEnd;
 
@@ -391,6 +423,10 @@ int main(int argc, char * argv[])
         RCLCPP_ERROR(node->get_logger(), "PLANNING FAILED: Go to Bpre");
         goto codeEnd;
     }
+
+
+
+    addCylinder(planning_scene, xCyl, -yCyl, zCyl, rCyl, hCyl);
 
     // (13) pBpre -> (14) above B
     arm.setPoseTarget(pBabove);
