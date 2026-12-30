@@ -1,0 +1,12 @@
+control_node:
+  ros__parameters:
+    ee_link: "end_effector_link"
+    touch_links: ["r_link", "l_link", "r_in_link", "l_in_link", "r_out_link", "l_out_link", "gripper_link", "end_effector_link"]
+    upright_pose: [0.0, 0.25, 0.45, 0.35, 0.0]
+    pick_above_joints: [-0.6512, 0.4133, 1.132, 0.2727, 0.0]
+    pick_grasp_joints: [-0.6512, 0.7633, 1.132, 0.2727, 0.0]
+    place_above_joints: [0.6512, 0.4133, 1.132, 0.2727, 0.0]
+    place_grasp_joints: [0.6512, 0.7033, 1.132, 0.2727, 0.0]
+    gripper_open: [0.55]
+    gripper_close: [0.22]
+    cyl_pose: [0.283, 0.195, 0.855]

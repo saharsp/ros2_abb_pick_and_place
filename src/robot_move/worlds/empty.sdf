@@ -1,12 +1,10 @@
 <?xml version="1.0" ?>
 <sdf version="1.8">
 <world name="robot_world">
-    <!-- Gazebo plugins for simulation -->
     <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"></plugin>
     <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"></plugin>
     <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"></plugin>
 
-    <!-- Define the light source -->
     <light type="directional" name="sun">
         <cast_shadows>true</cast_shadows>
         <pose>0 0 10 0 0 0</pose>
@@ -21,8 +19,6 @@
         <direction>-0.5 0.1 -0.9</direction>
     </light>
 
-
-    <!-- Define the ground plane -->
     <model name="ground_plane">
         <static>true</static>
         <link name="link">
@@ -50,12 +46,8 @@
         </link>
     </model>
 
-
-
-    <!-- Expanded Table -->
     <model name="table">
         <static>true</static>
-        <!-- x,y,z, roll, pitch, yaw of origin of the object - geom center of the object -->
         <pose>0 0 0.4 0 0 0</pose>
         <link name="link">
             <collision name="collision">
@@ -75,13 +67,8 @@
         </link>
     </model>
 
-
-
-
-    <!-- Cylinder Object (Radius reduced to 0.016) -->
     <model name="cylinder_object">
-        <!-- x,y,z, roll, pitch, yaw of origin of the object - geom center of the object -->
-        <pose>0.5 0.4 0.855 0 0 0</pose>
+        <pose>0.283 0.195 0.855 0 0 0</pose>
         <link name="link">
             <inertial>
                 <mass>0.1</mass>
@@ -105,6 +92,15 @@
                 </material>
             </visual>
         </link>
+
+        <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+            <parent_link>link</parent_link>
+            <child_model>landerpi_arm</child_model>
+            <child_link>link5</child_link>
+            <detach_topic>/cylinder/detach</detach_topic>
+            <attach_topic>/cylinder/attach</attach_topic>
+            <output_topic>/cylinder/state</output_topic>
+        </plugin>
     </model>
 </world>
 </sdf>

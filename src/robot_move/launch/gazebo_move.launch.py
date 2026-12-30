@@ -1,59 +1,50 @@
-# This launch file will at the same time start MoveIt Path Planner and Gazebo Simulation
-
 import os
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, ExecuteProcess, SetEnvironmentVariable
+from launch.actions import IncludeLaunchDescription, SetEnvironmentVariable, TimerAction, ExecuteProcess
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
 from moveit_configs_utils import MoveItConfigsBuilder
 
 def generate_launch_description():
-
-    # define the correct paths
-    abb_desc_share = get_package_share_directory('abb_irb1200_support')
-    gripper_share = get_package_share_directory('robot_gripper')
-
-    abb_sim_path = os.path.dirname(abb_desc_share)
-    gripper_sim_path = os.path.dirname(gripper_share)
+    jetrover_desc_share = get_package_share_directory('jetrover_description')
+    jetrover_sim_path = os.path.dirname(jetrover_desc_share)
 
     existing_path = os.environ.get('GZ_SIM_RESOURCE_PATH', '')
-    gz_resource_path = f"{abb_sim_path}:{gripper_sim_path}"
-    if existing_path:
-        gz_resource_path += f":{existing_path}"
+    gz_resource_path = f"{jetrover_sim_path}:{existing_path}" if existing_path else jetrover_sim_path
+    set_gz_resource_path = SetEnvironmentVariable('GZ_SIM_RESOURCE_PATH', gz_resource_path)
 
-    set_gz_resource_path = SetEnvironmentVariable(
-        'GZ_SIM_RESOURCE_PATH',
-        gz_resource_path
-    )
-
-    # MoveIt configuration package we created
-    moveit_config = MoveItConfigsBuilder("moveit_robot_setup", package_name="moveit_robot_setup").to_moveit_configs()
-    # World file we created
+    moveit_config = MoveItConfigsBuilder("landerpi_arm", package_name="landerpi_moveit_config").to_moveit_configs()
     world_file = os.path.join(get_package_share_directory('robot_move'), 'worlds', 'empty.sdf')
-    # MoveIt Rviz config file
-    rviz_config_file = os.path.join(get_package_share_directory('moveit_robot_setup'), 'config', 'moveit.rviz')
-    # Gazebo
-    pathGazebo=os.path.join(get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')
+    rviz_config_file = os.path.join(get_package_share_directory('landerpi_moveit_config'), 'config', 'moveit.rviz')
+    pathGazebo = os.path.join(get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')
 
-
-    gazebo = IncludeLaunchDescription(PythonLaunchDescriptionSource(pathGazebo),
+    gazebo = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(pathGazebo),
         launch_arguments={'gz_args': f'-r {world_file}'}.items()
     )
 
-    # Nodes we need to run
-    # Here, we need to bridge the Gazebo and ROS 2 simulation clocks
     clock_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
-        arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
+        arguments=[
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+            '/cylinder/attach@std_msgs/msg/Empty]gz.msgs.Empty',
+            '/cylinder/detach@std_msgs/msg/Empty]gz.msgs.Empty',
+        ],
         output='screen'
     )
 
     ros_gz_sim_node = Node(
         package='ros_gz_sim',
         executable='create',
-        arguments=['-topic', 'robot_description', '-name', 'robot_gripper'],
+        arguments=['-topic', 'robot_description', '-name', 'landerpi_arm', '-z', '0.01'],
+        output='screen'
+    )
+
+    # Ensure cylinder starts detached on the table after robot spawns
+    initial_detach = ExecuteProcess(
+        cmd=['ros2', 'topic', 'pub', '--once', '/cylinder/detach', 'std_msgs/msg/Empty', '{}'],
         output='screen'
     )
 
@@ -63,12 +54,26 @@ def generate_launch_description():
         parameters=[moveit_config.robot_description, {"use_sim_time": True}]
     )
 
-    # joint state broadcaster
-    joint_state_br= ExecuteProcess(cmd=['ros2', 'control', 'load_controller', '--set-state', 'active', 'joint_state_broadcaster'])
-    # arm controller
-    arm_control = ExecuteProcess(cmd=['ros2', 'control', 'load_controller', '--set-state', 'active', 'arm_controller'])
-    # gripper controller
-    grip_control = ExecuteProcess(cmd=['ros2', 'control', 'load_controller', '--set-state', 'active', 'gripper_controller'])
+    joint_state_br = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=['joint_state_broadcaster'],
+        output='screen'
+    )
+
+    arm_control = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=['arm_controller'],
+        output='screen'
+    )
+
+    grip_control = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=['gripper_controller'],
+        output='screen'
+    )
 
     move_group_node = Node(
         package="moveit_ros_move_group",
@@ -93,7 +98,8 @@ def generate_launch_description():
         gazebo,
         clock_bridge,
         robot_state_publisher_node,
-        ros_gz_sim_node,
+        TimerAction(period=10.0, actions=[ros_gz_sim_node]),
+        TimerAction(period=12.0, actions=[initial_detach]),
         joint_state_br,
         arm_control,
         grip_control,

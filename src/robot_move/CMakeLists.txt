@@ -29,7 +29,7 @@ moveit_robot_setup
 
 install(TARGETS robot_move_execute DESTINATION lib/${PROJECT_NAME})
 
-install(DIRECTORY worlds launch DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY worlds launch config DESTINATION share/${PROJECT_NAME})
 
 
 if(BUILD_TESTING)
